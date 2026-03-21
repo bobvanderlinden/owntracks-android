@@ -6,8 +6,20 @@ import android.os.Build
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlinx.datetime.Instant
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.doubleOrNull
 import org.jetbrains.annotations.NotNull
 import org.owntracks.android.model.BatteryStatus
 import org.owntracks.android.net.WifiInfoProvider
@@ -18,15 +30,23 @@ import org.owntracks.android.preferences.types.MonitoringMode
 @Serializable
 @SerialName(MessageLocation.TYPE)
 open class MessageLocation(
+    @Transient
     private val messageWithCreatedAtImpl: MessageWithCreatedAt = MessageCreatedAtNow(RealClock()),
-    private val messageWithId: MessageWithId = MessageWithRandomId(),
-) :
-    MessageBase(),
-    MessageWithCreatedAt by messageWithCreatedAtImpl,
-    MessageWithId by messageWithId {
+    @Transient private val messageWithId: MessageWithId = MessageWithRandomId(),
+) : MessageBase(), MessageWithCreatedAt, MessageWithId {
 
   override val numberOfRetries: Int =
       100_000 // This should last a few weeks at 1 attempt per minute
+
+  @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+  @SerialName("created_at")
+  override var createdAt:
+      @kotlinx.serialization.Serializable(with = InstantEpochSecondsSerializer::class)
+      Instant =
+      messageWithCreatedAtImpl.createdAt
+
+  @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
 
   @SerialName("source") var source: String? = null
 
@@ -44,7 +64,7 @@ open class MessageLocation(
 
   @SerialName("lon") var longitude = 0.0
 
-  @SerialName("alt") var altitude = 0
+  @Serializable(with = LenientIntSerializer::class) @SerialName("alt") var altitude = 0
 
   @SerialName("vel") var velocity = 0
 
@@ -80,6 +100,18 @@ open class MessageLocation(
   companion object {
     const val TYPE = "location"
 
+    /** Accepts both integer and float JSON values for Int fields (some clients send `0.0`). */
+    object LenientIntSerializer : JsonTransformingSerializer<Int>(Int.serializer()) {
+      override fun transformDeserialize(element: JsonElement): JsonElement =
+          if (element is JsonPrimitive &&
+              element.content != "null" &&
+              element.doubleOrNull != null) {
+            JsonPrimitive(element.doubleOrNull!!.toInt())
+          } else {
+            element
+          }
+    }
+
     @SuppressLint("NewApi")
     @JvmStatic
     fun fromLocation(location: Location, sdk: Int = Build.VERSION.SDK_INT): MessageLocation =
@@ -107,6 +139,7 @@ open class MessageLocation(
     OFFLINE("o")
   }
 
+  @Serializable(with = ReportType.ReportTypeSerializer::class)
   enum class ReportType(val value: String) {
     USER("u"), // Explicitly sent by the user
     RESPONSE("r"), // Triggered by a remote reportLocation command
@@ -130,12 +163,26 @@ open class MessageLocation(
         return DEFAULT
       }
     }
+
+    object ReportTypeSerializer : KSerializer<ReportType> {
+      override val descriptor: SerialDescriptor =
+          PrimitiveSerialDescriptor("ReportType", PrimitiveKind.STRING)
+
+      override fun deserialize(decoder: Decoder): ReportType {
+        val v = decoder.decodeString()
+        return entries.firstOrNull { it.value == v } ?: DEFAULT
+      }
+
+      override fun serialize(encoder: Encoder, value: ReportType) {
+        encoder.encodeString(value.value)
+      }
+    }
   }
 }
 
 fun MessageLocation.addWifi(wifiInfoProvider: @NotNull WifiInfoProvider) {
-  if (wifiInfoProvider.isWifiConnected) {
-    bssid = wifiInfoProvider.bssid
-    ssid = wifiInfoProvider.ssid
+  if (wifiInfoProvider.isConnected()) {
+    bssid = wifiInfoProvider.getBSSID()
+    ssid = wifiInfoProvider.getSSID()
   }
 }

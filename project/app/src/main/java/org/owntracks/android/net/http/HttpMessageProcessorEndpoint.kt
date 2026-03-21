@@ -1,7 +1,7 @@
 package org.owntracks.android.net.http
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.security.KeyStore

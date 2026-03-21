@@ -8,12 +8,14 @@ import org.owntracks.android.preferences.Preferences
 
 @Serializable
 @SerialName(MessageStatus.TYPE)
-class MessageStatus(private val messageWithId: MessageWithId = MessageWithRandomId()) :
-    MessageBase(), MessageWithId by messageWithId {
+class MessageStatus(@Transient private val messageWithId: MessageWithId = MessageWithRandomId()) :
+    MessageBase(), MessageWithId {
+  @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
 
   var android: AddMessageStatus? = null
 
-  @Transient override fun toString(): String = "[MessageStatus android=${android}]"
+  override fun toString(): String = "[MessageStatus android=${android}]"
 
   override fun annotateFromPreferences(preferences: Preferences) {
     topic = preferences.pubTopicStatus

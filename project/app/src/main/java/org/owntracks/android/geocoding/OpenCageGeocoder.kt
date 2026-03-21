@@ -6,11 +6,14 @@ import java.net.UnknownHostException
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.owntracks.android.model.messages.InstantEpochSecondsSerializer
 import org.owntracks.android.net.http.HttpMessageProcessorEndpoint
 import timber.log.Timber
 
@@ -127,20 +130,25 @@ internal constructor(private val apiKey: String, private val httpClient: OkHttpC
     private const val OPENCAGE_HOST = "api.opencagedata.com"
   }
 
-  internal class OpenCageResult {
+  @Serializable internal class OpenCageResult {
     val formatted: String? = null
   }
 
+  @Serializable
   internal class OpenCageResponse {
     val rate: Rate? = null
-
     val results: List<OpenCageResult>? = null
     val status: Status? = null
     val formatted: String?
       get() = if (!results.isNullOrEmpty()) results[0].formatted else null
   }
 
-  internal data class Rate(val limit: Int, val remaining: Int, val reset: Instant)
+  @Serializable
+  internal data class Rate(
+      val limit: Int = 0,
+      val remaining: Int = 0,
+      val reset: @Serializable(with = InstantEpochSecondsSerializer::class) Instant,
+  )
 
-  internal data class Status(val code: Int, val message: String)
+  @Serializable internal data class Status(val code: Int, val message: String)
 }

@@ -1,7 +1,6 @@
 package org.owntracks.android.ui.preferences.load
 
 import android.content.Context
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -134,12 +133,12 @@ class LoadViewModelTest {
         assertTrue(json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.containsKey("lat") == true)
         assertEquals(
             51.0,
-            json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("lat")?.jsonPrimitive?.double,
+            json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("lat")?.jsonPrimitive?.double!!,
             0.000001)
         assertTrue(json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.containsKey("lon") == true)
         assertEquals(
             0.0,
-            json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("lon")?.jsonPrimitive?.double,
+            json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("lon")?.jsonPrimitive?.double!!,
             0.000001)
         assertTrue(json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.containsKey("rad") == true)
         assertEquals(

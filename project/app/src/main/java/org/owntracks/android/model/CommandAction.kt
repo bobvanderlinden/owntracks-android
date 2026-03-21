@@ -2,6 +2,7 @@ package org.owntracks.android.model
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -28,7 +29,8 @@ enum class CommandAction(val value: String) {
 
     override fun deserialize(decoder: Decoder): CommandAction {
       val value = decoder.decodeString()
-      return entries.first { it.value == value }
+      return entries.firstOrNull { it.value == value }
+          ?: throw SerializationException("Unknown CommandAction value: $value")
     }
   }
 }

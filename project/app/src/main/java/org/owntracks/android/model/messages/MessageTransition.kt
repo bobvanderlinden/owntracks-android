@@ -9,10 +9,12 @@ import org.owntracks.android.preferences.Preferences
 
 @Serializable
 @SerialName(MessageTransition.TYPE)
-class MessageTransition(private val messageWithId: MessageWithId = MessageWithRandomId()) :
-    MessageBase(), MessageWithId by messageWithId {
+class MessageTransition(
+    @Transient private val messageWithId: MessageWithId = MessageWithRandomId()
+) : MessageBase(), MessageWithId {
+  @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
 
-  @Transient
   fun getTransition(): Int =
       when (event) {
         EVENT_ENTER -> Geofence.GEOFENCE_TRANSITION_ENTER

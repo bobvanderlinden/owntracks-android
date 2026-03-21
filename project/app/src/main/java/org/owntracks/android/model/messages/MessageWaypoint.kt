@@ -3,12 +3,15 @@ package org.owntracks.android.model.messages
 import kotlinx.datetime.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.owntracks.android.preferences.Preferences
 
 @Serializable
 @SerialName(MessageWaypoint.TYPE)
-class MessageWaypoint(private val messageWithId: MessageWithId = MessageWithRandomId()) :
-    MessageBase(), MessageWithId by messageWithId {
+class MessageWaypoint(@Transient private val messageWithId: MessageWithId = MessageWithRandomId()) :
+    MessageBase(), MessageWithId {
+  @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
   @SerialName("desc") var description: String? = null
 
   @SerialName("lon") var longitude = 0.0
