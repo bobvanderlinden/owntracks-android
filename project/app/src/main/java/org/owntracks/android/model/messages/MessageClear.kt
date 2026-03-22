@@ -11,6 +11,7 @@ class MessageClear : MessageBase(), MessageWithId {
   companion object {
     const val TYPE = "clear"
   }
+
   override var messageId: MessageId = ZeroMessageId
 
   override fun toString(): String = "[MessageClear]"

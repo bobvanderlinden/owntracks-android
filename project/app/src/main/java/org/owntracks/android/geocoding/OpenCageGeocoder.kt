@@ -6,7 +6,6 @@ import java.net.UnknownHostException
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -130,7 +129,8 @@ internal constructor(private val apiKey: String, private val httpClient: OkHttpC
     private const val OPENCAGE_HOST = "api.opencagedata.com"
   }
 
-  @Serializable internal class OpenCageResult {
+  @Serializable
+  internal class OpenCageResult {
     val formatted: String? = null
   }
 

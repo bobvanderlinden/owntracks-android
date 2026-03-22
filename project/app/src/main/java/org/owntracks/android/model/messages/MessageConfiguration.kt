@@ -1,6 +1,7 @@
 package org.owntracks.android.model.messages
 
 import android.annotation.SuppressLint
+import kotlin.reflect.full.createType
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -11,6 +12,7 @@ import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
+import kotlinx.serialization.serializer
 import org.owntracks.android.support.MessageWaypointCollection
 import timber.log.Timber
 
@@ -67,7 +69,13 @@ class MessageConfiguration(
             is Float -> put(k, JsonPrimitive(v))
             is Double -> put(k, JsonPrimitive(v))
             is String -> put(k, JsonPrimitive(v))
-            is Enum<*> -> put(k, JsonPrimitive(v.ordinal))
+            is Enum<*> -> {
+              @Suppress("UNCHECKED_CAST")
+              put(
+                  k,
+                  jsonEncoder.json.encodeToJsonElement(
+                      serializer(v::class.createType()) as KSerializer<Any>, v))
+            }
             is Set<*> -> put(k, JsonArray(v.map { JsonPrimitive(it?.toString() ?: "") }))
             null -> put(k, JsonNull)
             else -> put(k, JsonPrimitive(v.toString()))

@@ -145,7 +145,7 @@ class LoadViewModelTest {
             450, json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("rad")?.jsonPrimitive?.int)
         assertTrue(json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.containsKey("tst") == true)
         assertEquals(
-            1598451372,
+            1598451372L,
             json["waypoints"]?.jsonArray?.get(0)?.jsonObject?.get("tst")?.jsonPrimitive?.long)
         assertEquals(ImportStatus.SUCCESS, vm.configurationImportStatus.value)
       }

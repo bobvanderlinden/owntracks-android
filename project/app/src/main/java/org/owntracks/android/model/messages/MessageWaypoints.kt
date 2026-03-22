@@ -13,7 +13,8 @@ class MessageWaypoints(
     @Transient private val messageWithId: MessageWithId = MessageWithRandomId()
 ) : MessageBase(), MessageWithId {
   @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
-  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
+  @SerialName("_id")
+  override var messageId: MessageId = messageWithId.messageId
   @Contextual var waypoints: MessageWaypointCollection? = null
 
   override fun toString(): String = "[MessageWaypoints waypoints=${waypoints?.size}]"

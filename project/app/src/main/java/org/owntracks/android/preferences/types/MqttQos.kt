@@ -2,11 +2,6 @@ package org.owntracks.android.preferences.types
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 
 @Serializable(with = MqttQos.MqttQosSerializer::class)
 enum class MqttQos(val value: Int) {
@@ -27,17 +22,6 @@ enum class MqttQos(val value: Int) {
             ?: One
   }
 
-  object MqttQosSerializer : KSerializer<MqttQos> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("MqttQos", PrimitiveKind.INT)
-
-    override fun serialize(encoder: Encoder, value: MqttQos) {
-      encoder.encodeInt(value.value)
-    }
-
-    override fun deserialize(decoder: Decoder): MqttQos {
-      val value = decoder.decodeInt()
-      return entries.first { it.value == value }
-    }
-  }
+  object MqttQosSerializer :
+      KSerializer<MqttQos> by intValueEnumSerializer("MqttQos", entries, { it.value }, One)
 }

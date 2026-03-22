@@ -255,6 +255,6 @@ class ImportExportTest {
 
     val jsonNode = Json.parseToJsonElement(json).jsonObject
     assertTrue(jsonNode.containsKey("locatorPriority"))
-    assertEquals(0, jsonNode["locatorPriority"]?.jsonPrimitive?.int)
+    assertEquals("HighAccuracy", jsonNode["locatorPriority"]?.jsonPrimitive?.content)
   }
 }

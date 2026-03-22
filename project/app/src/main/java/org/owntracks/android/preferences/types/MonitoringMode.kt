@@ -2,11 +2,6 @@ package org.owntracks.android.preferences.types
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 
 @Serializable(with = MonitoringMode.MonitoringModeSerializer::class)
 enum class MonitoringMode(val value: Int) {
@@ -37,17 +32,7 @@ enum class MonitoringMode(val value: Int) {
             ?: Significant
   }
 
-  object MonitoringModeSerializer : KSerializer<MonitoringMode> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("MonitoringMode", PrimitiveKind.INT)
-
-    override fun serialize(encoder: Encoder, value: MonitoringMode) {
-      encoder.encodeInt(value.value)
-    }
-
-    override fun deserialize(decoder: Decoder): MonitoringMode {
-      val value = decoder.decodeInt()
-      return entries.first { it.value == value }
-    }
-  }
+  object MonitoringModeSerializer :
+      KSerializer<MonitoringMode> by intValueEnumSerializer(
+          "MonitoringMode", entries, { it.value }, Significant)
 }

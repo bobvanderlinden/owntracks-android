@@ -46,7 +46,8 @@ open class MessageLocation(
       messageWithCreatedAtImpl.createdAt
 
   @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
-  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
+  @SerialName("_id")
+  override var messageId: MessageId = messageWithId.messageId
 
   @SerialName("source") var source: String? = null
 

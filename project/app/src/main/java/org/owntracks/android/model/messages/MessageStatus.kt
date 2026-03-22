@@ -11,7 +11,8 @@ import org.owntracks.android.preferences.Preferences
 class MessageStatus(@Transient private val messageWithId: MessageWithId = MessageWithRandomId()) :
     MessageBase(), MessageWithId {
   @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
-  @SerialName("_id") override var messageId: MessageId = messageWithId.messageId
+  @SerialName("_id")
+  override var messageId: MessageId = messageWithId.messageId
 
   var android: AddMessageStatus? = null
 
