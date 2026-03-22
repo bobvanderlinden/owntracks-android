@@ -27,6 +27,7 @@ import timber.log.Timber
 class SignificantMotionSensor(
     private val context: Context,
     private val preferences: Preferences,
+    private val waypointAwareMonitoring: WaypointAwareMonitoring,
     private val locationProviderClient: LocationProviderClient,
     private val requirementsChecker: RequirementsChecker,
     private val locationCallback: LocationCallback,
@@ -112,8 +113,9 @@ class SignificantMotionSensor(
 
     // Rate limit: use the same interval logic as BackgroundService location requests
     val now = SystemClock.elapsedRealtime()
+    val effectiveMonitoringMode = waypointAwareMonitoring.getEffectiveMonitoringMode()
     val intervalSeconds =
-        if (preferences.monitoring == MonitoringMode.Move) {
+        if (effectiveMonitoringMode == MonitoringMode.Move) {
           preferences.moveModeLocatorInterval
         } else {
           preferences.locatorInterval

@@ -78,6 +78,8 @@ interface DefaultsProvider {
       Preferences::userDeclinedEnableLocationServices -> false
       Preferences::userDeclinedEnableNotificationPermissions -> false
       Preferences::username -> ""
+      Preferences::waypointAwareMonitoringEnabled -> false
+      Preferences::waypointAwareMonitoringInsideMode -> MonitoringMode.Significant
       Preferences::ws -> false
       else -> {
         throw Exception("No default defined for ${property.name}")

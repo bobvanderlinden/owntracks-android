@@ -206,6 +206,8 @@ To allow this, please enable Location in the device settings."</string>
     <string name="preferencesMoveModeLocatorInterval">"Location interval (Move mode)"</string>
     <string name="preferencesMoveModeLocatorIntervalDialog">"How often should locations be requested from the device whilst in Move mode (seconds)"</string>
     <string name="preferencesMoveModeLocatorIntervalSummary">"Interval between location updates in Move mode"</string>
+    <string name="preferencesWaypointAwareMonitoring">"Reduce Move mode inside waypoints"</string>
+    <string name="preferencesWaypointAwareMonitoringSummary">"While the configured monitoring mode is Move, temporarily use a lower-power mode inside any waypoint"</string>
 
     <!-- Fuzzy -->
     <string name="preferencesNotification">"Notifications"</string>

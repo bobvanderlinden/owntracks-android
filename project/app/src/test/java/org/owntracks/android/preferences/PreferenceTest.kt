@@ -97,6 +97,8 @@ class PreferenceTest {
           "remoteConfiguration",
           "tid",
           "username",
+          "waypointAwareMonitoringEnabled",
+          "waypointAwareMonitoringInsideMode",
           "showRegionsOnMap",
           "_build")
   private val httpOnlyPreferenceKeys = listOf("dontReuseHttpClient", "url")

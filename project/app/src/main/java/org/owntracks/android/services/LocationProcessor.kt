@@ -40,6 +40,7 @@ class LocationProcessor
 constructor(
     private val messageProcessor: MessageProcessor,
     private val preferences: Preferences,
+    private val waypointAwareMonitoring: WaypointAwareMonitoring,
     private val locationRepo: LocationRepo,
     private val waypointsRepo: WaypointsRepo,
     private val deviceMetricsProvider: DeviceMetricsProvider,
@@ -89,6 +90,7 @@ constructor(
     }
 
     val loadedWaypoints = withContext(ioDispatcher) { waypointsRepo.getAll() }
+    val effectiveMonitoringMode = waypointAwareMonitoring.refreshStateFromWaypoints(loadedWaypoints)
     Timber.d("publishLocationMessage for $location triggered by $trigger")
 
     // Check if publish would trigger a region if fusedRegionDetection is enabled
@@ -111,12 +113,12 @@ constructor(
             MessageTransition.TRIGGER_LOCATION)
       }
     }
-    if (preferences.monitoring === MonitoringMode.Quiet &&
+    if (effectiveMonitoringMode === MonitoringMode.Quiet &&
         MessageLocation.ReportType.USER != trigger) {
       Timber.d("message suppressed by monitoring settings: quiet")
       return Result.failure(Exception("message suppressed by monitoring settings: quiet"))
     }
-    if (preferences.monitoring === MonitoringMode.Manual &&
+    if (effectiveMonitoringMode === MonitoringMode.Manual &&
         MessageLocation.ReportType.USER != trigger &&
         MessageLocation.ReportType.CIRCULAR != trigger) {
       Timber.d("message suppressed by monitoring settings: manual")
@@ -129,7 +131,7 @@ constructor(
                 battery = deviceMetricsProvider.batteryLevel
                 batteryStatus = deviceMetricsProvider.batteryStatus
                 conn = deviceMetricsProvider.connectionType
-                monitoringMode = preferences.monitoring
+                monitoringMode = effectiveMonitoringMode
                 source = location.provider
               }
             } else {
@@ -208,8 +210,9 @@ constructor(
         waypointModel.lastTransition = transition
         waypointModel.lastTriggered = Instant.now()
         waypointsRepo.update(waypointModel, false)
-        if (preferences.monitoring === MonitoringMode.Quiet) {
-          Timber.d("message suppressed by monitoring settings: ${preferences.monitoring}")
+        val effectiveMonitoringMode = waypointAwareMonitoring.refreshStateFromWaypoints()
+        if (effectiveMonitoringMode === MonitoringMode.Quiet) {
+          Timber.d("message suppressed by monitoring settings: $effectiveMonitoringMode")
         } else {
           publishTransitionMessage(waypointModel, location, transition, trigger)
           if (trigger == MessageTransition.TRIGGER_CIRCULAR) {

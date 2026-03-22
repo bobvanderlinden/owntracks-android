@@ -42,6 +42,7 @@ import javax.inject.Inject
 import javax.inject.Named
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -96,6 +97,8 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
 
   @Inject lateinit var locationProcessor: LocationProcessor
 
+  @Inject lateinit var waypointAwareMonitoring: WaypointAwareMonitoring
+
   @Inject lateinit var geocoderProvider: GeocoderProvider
 
   @Inject lateinit var contactsRepo: ContactsRepo
@@ -129,7 +132,9 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
         }
       }
 
-  private val ongoingNotification by lazy { OngoingNotification(this, preferences.monitoring) }
+  private val ongoingNotification by lazy {
+    OngoingNotification(this, waypointAwareMonitoring.getEffectiveMonitoringMode())
+  }
   private val notificationManagerCompat by lazy { NotificationManagerCompat.from(this) }
   private val activityManager by lazy {
     this.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -180,6 +185,7 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
         SignificantMotionSensor(
             this,
             preferences,
+            waypointAwareMonitoring,
             locationProviderClient,
             requirementsChecker,
             callbackForReportType[MessageLocation.ReportType.SIGNIFICANT_MOTION]!!.value,
@@ -203,22 +209,21 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
       // maybe publish that waypoint
       repeatOnLifecycle(Lifecycle.State.STARTED) {
         launch {
-          waypointsRepo.migrationCompleteFlow.collect {
-            if (it) {
-              waypointsRepo.repoChangedEvent.collect { waypointOperation ->
-                when (waypointOperation) {
-                  is WaypointsRepo.WaypointOperation.Insert ->
-                      locationProcessor.publishWaypointMessage(waypointOperation.waypoint)
-                  is WaypointsRepo.WaypointOperation.Update ->
-                      locationProcessor.publishWaypointMessage(waypointOperation.waypoint)
-                  else -> {}
-                }
-                lifecycleScope.launch { setupGeofences() }
-              }
+          waypointsRepo.migrationCompleteFlow.first { it }
+          waypointAwareMonitoring.refreshStateFromWaypoints()
+          setupGeofences()
+          waypointsRepo.repoChangedEvent.collect { waypointOperation ->
+            when (waypointOperation) {
+              is WaypointsRepo.WaypointOperation.Insert ->
+                  locationProcessor.publishWaypointMessage(waypointOperation.waypoint)
+              is WaypointsRepo.WaypointOperation.Update ->
+                  locationProcessor.publishWaypointMessage(waypointOperation.waypoint)
+              else -> {}
             }
+            waypointAwareMonitoring.refreshStateFromWaypoints()
+            lifecycleScope.launch { setupGeofences() }
           }
         }
-        launch { setupGeofences() }
         launch {
           locationRepo.currentPublishedLocation.collect { location ->
             location?.run {
@@ -236,6 +241,12 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
                 it,
                 if (preferences.mode == ConnectionMode.MQTT) preferences.host
                 else preferences.url.toHttpUrlOrNull()?.host ?: "")
+          }
+        }
+        launch {
+          waypointAwareMonitoring.effectiveMonitoringMode.collect {
+            setupLocationRequest()
+            ongoingNotification.setMonitoringMode(it)
           }
         }
         endpointStateRepo.setServiceStartedNow()
@@ -530,7 +541,7 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
   private fun setupLocationRequest(): Result<Unit> {
     Timber.v("setupLocationRequest")
     if (requirementsChecker.hasLocationPermissions()) {
-      val monitoring = preferences.monitoring
+      val monitoring = waypointAwareMonitoring.getEffectiveMonitoringMode()
       var interval: Duration? = null
       var smallestDisplacement: Float? = null
       val priority: LocatorPriority
@@ -553,6 +564,8 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
           priority = preferences.locatorPriority ?: LocatorPriority.HighAccuracy
         }
       }
+      Timber.d(
+          "Applying location request for configured=${preferences.monitoring}, effective=$monitoring")
       val fastestInterval =
           if (preferences.pegLocatorFastestIntervalToInterval) {
             interval
@@ -638,9 +651,10 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
       Timber.d("locator preferences changed. Resetting location request.")
       setupLocationRequest()
     }
-    if (properties.contains("monitoring")) {
-      setupLocationRequest()
-      ongoingNotification.setMonitoringMode(preferences.monitoring)
+    if (properties.contains(Preferences::monitoring.name) ||
+        properties.contains(Preferences::waypointAwareMonitoringEnabled.name) ||
+        properties.contains(Preferences::waypointAwareMonitoringInsideMode.name)) {
+      waypointAwareMonitoring.refreshMonitoringPreferences()
     }
     if (properties.intersect(PREFERENCES_THAT_WIPE_QUEUE_AND_CONTACTS).isNotEmpty()) {
       lifecycleScope.launch { contactsRepo.clearAll() }

@@ -52,6 +52,11 @@
             app:title="@string/preferencesMoveModeLocatorInterval" />
         <androidx.preference.SwitchPreferenceCompat
             app:iconSpaceReserved="false"
+            app:key="waypointAwareMonitoringEnabled"
+            app:summary="@string/preferencesWaypointAwareMonitoringSummary"
+            app:title="@string/preferencesWaypointAwareMonitoring" />
+        <androidx.preference.SwitchPreferenceCompat
+            app:iconSpaceReserved="false"
             app:key="pegLocatorFastestIntervalToInterval"
             app:summary="@string/preferencesPegLocatorFastestIntervalToIntervalSummary"
             app:title="@string/preferencesPegLocatorFastestIntervalToInterval" />

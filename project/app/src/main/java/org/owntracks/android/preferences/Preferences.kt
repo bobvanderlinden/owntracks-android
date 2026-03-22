@@ -311,6 +311,10 @@ constructor(
 
   @Preference var username: String by preferencesStore
 
+  @Preference var waypointAwareMonitoringEnabled: Boolean by preferencesStore
+
+  @Preference var waypointAwareMonitoringInsideMode: MonitoringMode by preferencesStore
+
   @Preference(exportModeHttp = false) var ws: Boolean by preferencesStore
 
   // Preferences we store but don't export / import

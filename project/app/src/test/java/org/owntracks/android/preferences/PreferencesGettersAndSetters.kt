@@ -249,6 +249,19 @@ class PreferencesGettersAndSetters(private val parameter: Parameter) {
                   preferenceValueInConfiguration = "trackerId"),
               Parameter("url", "https://www.example.com", String::class, true),
               Parameter("username", "testUser", String::class, false),
+              Parameter("waypointAwareMonitoringEnabled", true, Boolean::class, false),
+              Parameter(
+                  "waypointAwareMonitoringInsideMode",
+                  MonitoringMode.Significant,
+                  MonitoringMode::class,
+                  false,
+                  preferenceValueInConfiguration = 1),
+              Parameter(
+                  "waypointAwareMonitoringInsideMode",
+                  MonitoringMode.Manual,
+                  MonitoringMode::class,
+                  false,
+                  preferenceValueInConfiguration = 0),
               Parameter("ws", true, Boolean::class, false))
           .toList()
     }
